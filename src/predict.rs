@@ -163,16 +163,13 @@ impl PredictImpl {
         // We store the result but calculate everything even if it fails, so we can use extend
         let mut result = Ok(());
 
-        let iter = self.admissible.iter().map(|admissible_start| {
-            // Handle case where there's no partitions yet, shouldn't happen
+        let iter = self.admissible.iter().filter_map(|admissible_start| {
+            // Ignore cases where there's no partitions yet
+            // This can happen if minimum segment length is bigger than jump
             let Some(partition) = partitions.get(admissible_start) else {
                 std::hint::cold_path();
 
-                // Store the error
-                result = Err(Error::NotEnoughPoints);
-
-                // We have to return something
-                return Partition::default();
+                return None;
             };
 
             // Handle invalid case for too short segments
@@ -183,7 +180,7 @@ impl PredictImpl {
                 result = Err(Error::NotEnoughPoints);
 
                 // We have to return something
-                return Partition::default();
+                return None;
             }
 
             // Calculate loss function for the admissible range
@@ -194,7 +191,7 @@ impl PredictImpl {
             let mut new_partition = partition.clone();
             new_partition.push(breakpoint, loss, penalty);
 
-            new_partition
+            Some(new_partition)
         });
         self.subproblems.extend(iter);
 
@@ -226,16 +223,13 @@ impl PredictImpl {
         // Works because all enum variants are unit
         let error = AtomicU8::new(0);
 
-        let iter = self.admissible.par_iter().map(|admissible_start| {
-            // Handle case where there's no partitions yet, shouldn't happen
+        let iter = self.admissible.par_iter().filter_map(|admissible_start| {
+            // Ignore cases where there's no partitions yet
+            // This can happen if minimum segment length is bigger than jump
             let Some(partition) = partitions.get(admissible_start) else {
                 std::hint::cold_path();
 
-                // Store the error
-                error.store(Error::NotEnoughPoints.into_error_u8(), Ordering::Relaxed);
-
-                // We have to return something
-                return Partition::default();
+                return None;
             };
 
             // Handle invalid case for too short segments
@@ -245,8 +239,7 @@ impl PredictImpl {
                 // Store the error
                 error.store(Error::NotEnoughPoints.into_error_u8(), Ordering::Relaxed);
 
-                // We have to return something
-                return Partition::default();
+                return None;
             }
 
             // Calculate loss function for the admissible range
@@ -257,7 +250,7 @@ impl PredictImpl {
             let mut new_partition = partition.clone();
             new_partition.push(breakpoint, loss, penalty);
 
-            new_partition
+            Some(new_partition)
         });
         self.subproblems.par_extend(iter);
 

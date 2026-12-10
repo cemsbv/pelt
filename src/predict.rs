@@ -138,7 +138,9 @@ impl PredictImpl {
             // If it's zero nothing will be skipped
             .saturating_sub(1)
             // Also skip to the next jump position
-            .next_multiple_of(self.pelt.jump);
+            .next_multiple_of(self.pelt.jump)
+            // Should never be allowed to be lower than the minimum segment length
+            .max(self.pelt.minimum_segment_length);
 
         (start..signal_len)
             // Take a index every "jump" items
@@ -324,6 +326,29 @@ mod tests {
             .proposed_indices(20)
             .collect::<Vec<_>>(),
             vec![10, 15, 20]
+        );
+
+        assert_eq!(
+            PredictImpl::new(
+                Pelt::new()
+                    .with_jump(NonZero::new(5).expect("Invalid number"))
+                    .with_minimum_segment_length(NonZero::new(8).expect("Invalid number"))
+            )
+            .proposed_indices(20)
+            .collect::<Vec<_>>(),
+            vec![10, 15, 20]
+        );
+
+        // Value should start from minimum segment length
+        assert_eq!(
+            PredictImpl::new(
+                Pelt::new()
+                    .with_jump(NonZero::new(1).expect("Invalid number"))
+                    .with_minimum_segment_length(NonZero::new(2).expect("Invalid number"))
+            )
+            .proposed_indices(10)
+            .collect::<Vec<_>>(),
+            (2..=10).collect::<Vec<_>>()
         );
     }
 }

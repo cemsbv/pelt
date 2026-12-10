@@ -38,7 +38,7 @@ impl L2Cost1D {
     ///
     /// Calculated using Welford's algorithm.
     #[inline]
-    pub(crate) fn loss(&self, total_loss: &mut f64, range: Range<usize>) {
+    pub(crate) fn loss(&self, range: Range<usize>) -> f64 {
         // How many rows there are
         let rows_length = range.end.saturating_sub(range.start) as f64;
 
@@ -57,9 +57,7 @@ impl L2Cost1D {
         let sum_squared = right.sum_squared.algebraic_sub(left.sum_squared);
 
         // Calculate sum of squares using Welford's algorithm
-        *total_loss = total_loss.algebraic_add(
-            sum_squared.algebraic_sub(sum.algebraic_mul(sum).algebraic_div(rows_length)),
-        );
+        sum_squared.algebraic_sub(sum.algebraic_mul(sum).algebraic_div(rows_length))
     }
 }
 
@@ -86,11 +84,11 @@ impl L2Cost2D {
     ///
     /// Calculated using Welford's algorithm.
     #[inline]
-    pub(crate) fn loss(&self, total_loss: &mut f64, range: Range<usize>) {
+    pub(crate) fn loss(&self, range: Range<usize>) -> f64 {
         // Calculate total loss
-        self.columns
-            .iter()
-            .for_each(|column| column.loss(total_loss, range.clone()));
+        self.columns.iter().fold(0.0_f64, |total_loss, column| {
+            total_loss.algebraic_add(column.loss(range.clone()))
+        })
     }
 }
 
@@ -112,8 +110,7 @@ mod tests {
     fn cost_1d() {
         let array_1d = ndarray::array![10.0, 30.0, 20.0];
         let cost = L2Cost1D::precalculate(&array_1d.view());
-        let mut loss = 0.0;
-        cost.loss(&mut loss, 0..3);
+        let loss = cost.loss(0..3);
         assert_eq!(loss, 200.0);
     }
 
@@ -122,8 +119,7 @@ mod tests {
     fn cost_2d() {
         let array_2d = ndarray::array![[10.0], [30.0], [20.0]];
         let cost = L2Cost2D::precalculate(&array_2d.view());
-        let mut loss = 0.0;
-        cost.loss(&mut loss, 0..3);
+        let loss = cost.loss(0..3);
         assert_eq!(loss, 200.0);
     }
 }

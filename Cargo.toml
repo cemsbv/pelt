@@ -1,6 +1,6 @@
 [package]
 name = "pelt"
-version = "0.3.4"
+version = "0.3.5"
 edition = "2024"
 rust-version = "1.100.0"
 authors = ["Thomas Versteeg <t.versteeg@cemsbv.io>"]

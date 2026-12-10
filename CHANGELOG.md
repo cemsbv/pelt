@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.5] - 2026-12-10
+
+### Bug Fixes
+
+- *Deps*:
+    - Update all non-major dependencies to 0.30.0 (#21)
+    - Update Rust crates `smallvec`, `thiserror` and `pyo3`
+- *Overflow*: Don't depend on wrapping unsigned integer value for indexing
+
+- *Predict*:
+    - Handle case where jump divides minimum segment length minus one
+    - Handle case where minimum segment length is bigger than jump size
+
+### Miscellaneous Tasks
+- *Msrv*: Update MSRV to 1.100 and update dependencies
+
+### Performance
+- *Math*: Use fast algebraic math for floats
+
+### Refactor
+- *Loss*: Simplify internal loss call
+
 ## [0.3.4] - 2026-08-12
 
 ### Performance

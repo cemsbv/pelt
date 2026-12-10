@@ -24,7 +24,7 @@ impl L1Cost1D {
 
     /// Calculate the loss.
     #[inline]
-    pub(crate) fn loss(&self, total_loss: &mut f64, signal: &ArrayView1<f64>, range: Range<usize>) {
+    pub(crate) fn loss(&self, signal: &ArrayView1<f64>, range: Range<usize>) -> f64 {
         // Calculate the median for the segment
         let median = self.median(range.clone());
 
@@ -34,9 +34,9 @@ impl L1Cost1D {
             // Calculate the absolute difference for each point with the median
             .iter()
             // Sum the values
-            .for_each(|signal| {
-                *total_loss = total_loss.algebraic_add(signal.algebraic_sub(median).abs())
-            });
+            .fold(0.0, |total_loss, signal| {
+                total_loss.algebraic_add(signal.algebraic_sub(median).abs())
+            })
     }
 
     /// Get the median of a range in the signal.
@@ -91,14 +91,14 @@ impl L1Cost2D {
     ///
     /// Calculated using Welford's algorithm.
     #[inline]
-    pub(crate) fn loss(&self, total_loss: &mut f64, signal: &ArrayView2<f64>, range: Range<usize>) {
+    pub(crate) fn loss(&self, signal: &ArrayView2<f64>, range: Range<usize>) -> f64 {
         // Calculate total loss
-        self.columns
-            .iter()
-            .zip(signal.columns())
-            .for_each(|(column, signal_column)| {
-                column.loss(total_loss, &signal_column, range.clone())
-            })
+        self.columns.iter().zip(signal.columns()).fold(
+            0.0_f64,
+            |total_loss, (column, signal_column)| {
+                total_loss.algebraic_add(column.loss(&signal_column, range.clone()))
+            },
+        )
     }
 }
 
@@ -111,8 +111,7 @@ mod tests {
     fn cost_1d() {
         let array_1d = ndarray::array![10.0, 30.0, 20.0];
         let cost = L1Cost1D::precalculate(&array_1d.view());
-        let mut loss = 0.0;
-        cost.loss(&mut loss, &array_1d.view(), 0..3);
+        let loss = cost.loss(&array_1d.view(), 0..3);
         assert_eq!(loss, 20.0);
     }
 
@@ -121,8 +120,7 @@ mod tests {
     fn cost_2d() {
         let array_2d = ndarray::array![[10.0], [30.0], [20.0]];
         let cost = L1Cost2D::precalculate(&array_2d.view());
-        let mut loss = 0.0;
-        cost.loss(&mut loss, &array_2d.view(), 0..3);
+        let loss = cost.loss(&array_2d.view(), 0..3);
         assert_eq!(loss, 20.0);
     }
 }
